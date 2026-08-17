@@ -1,0 +1,2121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StyleCart — Modern Fashion E-Commerce</title>
+  <meta name="description" content="Discover modern essentials and statement fashion pieces designed for everyday confidence.">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f8fafc',
+              100: '#f1f5f9',
+              200: '#e2e8f0',
+              300: '#cbd5e1',
+              400: '#94a3b8',
+              500: '#64748b',
+              600: '#475569',
+              700: '#334155',
+              800: '#1e293b',
+              900: '#0f172a',
+              950: '#09090b',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- React & ReactDOM CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  
+  <!-- Babel Standalone -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-neutral-900 selection:text-white">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, createContext, useContext } = React;
+
+    // --- CURRENCY FORMATTING HELPER (INR) ---
+    const formatPrice = (amount) => {
+      if (typeof amount !== 'number' || isNaN(amount)) return '₹0';
+      return '₹' + Math.round(amount).toLocaleString('en-IN');
+    };
+
+    // --- SVG ICON COMPONENTS ---
+    const Icons = {
+      Search: (props) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      ),
+      ShoppingBag: (props) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      ),
+      Heart: (props) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill={props.filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+      ),
+      Menu: (props) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      ),
+      X: (props) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      ),
+      Star: (props) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill={props.filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      ),
+      Trash2: (props) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+      ),
+      ArrowRight: (props) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      ),
+      Check: (props) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><polyline points="20 6 9 17 4 12"/></svg>
+      ),
+      Truck: (props) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><rect width="16" height="13" x="1" y="3" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+      ),
+      ShieldCheck: (props) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+      ),
+      RefreshCw: (props) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>
+      ),
+      Filter: (props) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+      ),
+      Lock: (props) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      ),
+      Plus: (props) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
+      ),
+      Minus: (props) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><line x1="5" x2="19" y1="12" y2="12"/></svg>
+      )
+    };
+
+    // --- PRODUCT DATASET ---
+    const PRODUCTS_DATA = [
+      {
+        id: 'prod-1',
+        name: 'Essential Oversized Tee',
+        category: 'Women',
+        price: 999,
+        originalPrice: 1399,
+        description: 'Crafted from 100% organic heavy cotton, featuring dropped shoulders and a modern boxy silhouette built for ultimate everyday comfort.',
+        image: 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&q=80&w=800',
+        rating: 4.8,
+        reviewCount: 142,
+        sizes: ['XS', 'S', 'M', 'L', 'XL'],
+        colors: ['Off White', 'Charcoal', 'Sage'],
+        badge: 'Sale'
+      },
+      {
+        id: 'prod-2',
+        name: 'Relaxed Linen Shirt',
+        category: 'Men',
+        price: 1899,
+        originalPrice: null,
+        description: 'Lightweight, breathable pure linen shirt with a soft resort collar. Ideal for effortless summer styling and layering.',
+        image: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&q=80&w=800',
+        rating: 4.6,
+        reviewCount: 89,
+        sizes: ['S', 'M', 'L', 'XL'],
+        colors: ['Sand', 'White', 'Navy'],
+        badge: 'New'
+      },
+      {
+        id: 'prod-3',
+        name: 'Classic Denim Trucker Jacket',
+        category: 'New Arrivals',
+        price: 2999,
+        originalPrice: 3799,
+        description: 'Timeless vintage wash denim jacket cut from durable 14oz rigid cotton denim with custom steel shank buttons.',
+        image: 'https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&q=80&w=800',
+        rating: 4.9,
+        reviewCount: 215,
+        sizes: ['XS', 'S', 'M', 'L', 'XL'],
+        colors: ['Indigo Wash', 'Washed Black'],
+        badge: 'Sale'
+      },
+      {
+        id: 'prod-4',
+        name: 'Everyday Minimal Cargo Pants',
+        category: 'Men',
+        price: 1999,
+        originalPrice: null,
+        description: 'Modern tapered cargo pants tailored in sturdy cotton twill with subtle clean side utility pockets and an elasticized waist.',
+        image: 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&q=80&w=800',
+        rating: 4.5,
+        reviewCount: 76,
+        sizes: ['S', 'M', 'L', 'XL'],
+        colors: ['Olive', 'Black', 'Khaki'],
+        badge: null
+      },
+      {
+        id: 'prod-5',
+        name: 'Structured Leather Shoulder Bag',
+        category: 'Accessories',
+        price: 2499,
+        originalPrice: 3199,
+        description: 'Minimalist handheld handbag sculpted from vegan pebbled leather with a magnetic foldover top and gold-tone hardware.',
+        image: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&q=80&w=800',
+        rating: 4.9,
+        reviewCount: 164,
+        sizes: ['One Size'],
+        colors: ['Black', 'Tan', 'Cream'],
+        badge: 'Bestseller'
+      },
+      {
+        id: 'prod-6',
+        name: 'Ribbed Knit Midi Dress',
+        category: 'Women',
+        price: 2199,
+        originalPrice: null,
+        description: 'Form-fitting ribbed stretch knit dress designed with a sleek mock neck and elegant subtle side slit.',
+        image: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&q=80&w=800',
+        rating: 4.7,
+        reviewCount: 112,
+        sizes: ['XS', 'S', 'M', 'L'],
+        colors: ['Espresso', 'Black', 'Oatmeal'],
+        badge: 'New'
+      },
+      {
+        id: 'prod-7',
+        name: 'Urban Runner Chunky Sneakers',
+        category: 'Accessories',
+        price: 3299,
+        originalPrice: 4299,
+        description: 'Contemporary low-top sneakers constructed with mesh overlays, premium synthetic suede accents, and lightweight cushioned soles.',
+        image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&q=80&w=800',
+        rating: 4.6,
+        reviewCount: 94,
+        sizes: ['38', '39', '40', '41', '42', '43'],
+        colors: ['White/Grey', 'All Black'],
+        badge: 'Sale'
+      },
+      {
+        id: 'prod-8',
+        name: 'Premium Heavyweight Hoodie',
+        category: 'New Arrivals',
+        price: 2499,
+        originalPrice: null,
+        description: 'Ultra-soft 450gsm french terry cotton fleece hoodie featuring a double-layered hood and clean kangaroo front pocket.',
+        image: 'https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&q=80&w=800',
+        rating: 4.8,
+        reviewCount: 198,
+        sizes: ['S', 'M', 'L', 'XL'],
+        colors: ['Pine Green', 'Heather Grey', 'Obsidian'],
+        badge: 'Hot'
+      },
+      {
+        id: 'prod-9',
+        name: 'Tailored Wool-Blend Blazer',
+        category: 'Women',
+        price: 4499,
+        originalPrice: 5499,
+        description: 'Structured double-breasted blazer featuring sharp notched lapels, full satin lining, and refined horn buttons.',
+        image: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&q=80&w=800',
+        rating: 4.7,
+        reviewCount: 58,
+        sizes: ['XS', 'S', 'M', 'L'],
+        colors: ['Camel', 'Black'],
+        badge: 'Sale'
+      },
+      {
+        id: 'prod-10',
+        name: 'Studio Fleece Jogger Pants',
+        category: 'Men',
+        price: 1699,
+        originalPrice: null,
+        description: 'Cozy brushed interior sweatpants styled with ribbed cuffs, deep side pockets, and custom tipped drawstrings.',
+        image: 'https://images.unsplash.com/photo-1552902865-b72c031ac5ea?auto=format&fit=crop&q=80&w=800',
+        rating: 4.4,
+        reviewCount: 82,
+        sizes: ['S', 'M', 'L', 'XL'],
+        colors: ['Grey Melange', 'Black'],
+        badge: null
+      },
+      {
+        id: 'prod-11',
+        name: 'Cropped Puffer Outer Jacket',
+        category: 'New Arrivals',
+        price: 3999,
+        originalPrice: null,
+        description: 'Water-resistant high-neck puffer coat insulated with thermal fill and equipped with an adjustable cinch hem.',
+        image: 'https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&q=80&w=800',
+        rating: 4.9,
+        reviewCount: 130,
+        sizes: ['XS', 'S', 'M', 'L'],
+        colors: ['Butter Yellow', 'Black', 'Taupe'],
+        badge: 'New'
+      },
+      {
+        id: 'prod-12',
+        name: 'Minimal Canvas Crossbody Bag',
+        category: 'Accessories',
+        price: 1299,
+        originalPrice: null,
+        description: 'Durable heavyweight cotton canvas sling bag featuring an adjustable strap, top zip closure, and interior phone slot.',
+        image: 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&q=80&w=800',
+        rating: 4.5,
+        reviewCount: 45,
+        sizes: ['One Size'],
+        colors: ['Natural Canvas', 'Black'],
+        badge: null
+      },
+      {
+        id: 'prod-13',
+        name: 'Unisex Twill Bucket Hat',
+        category: 'Accessories',
+        price: 899,
+        originalPrice: null,
+        description: 'Classic 100% cotton twill bucket hat with stitched brim detailing and breathable metal eyelet vents.',
+        image: 'https://images.unsplash.com/photo-1588850561407-ed78c282e89b?auto=format&fit=crop&q=80&w=800',
+        rating: 4.3,
+        reviewCount: 39,
+        sizes: ['S/M', 'L/XL'],
+        colors: ['Beige', 'Black', 'Washed Olive'],
+        badge: null
+      },
+      {
+        id: 'prod-14',
+        name: 'Chunky Lug Sole Loafers',
+        category: 'Accessories',
+        price: 3499,
+        originalPrice: 4299,
+        description: 'Modern penny loafers crafted in smooth polished faux leather with a lightweight treaded platform sole.',
+        image: 'https://images.unsplash.com/photo-1608256246200-53e635b5b65f?auto=format&fit=crop&q=80&w=800',
+        rating: 4.8,
+        reviewCount: 88,
+        sizes: ['37', '38', '39', '40', '41'],
+        colors: ['Black Patent', 'Burgundy'],
+        badge: 'Sale'
+      },
+      {
+        id: 'prod-15',
+        name: 'Ribbed Cashmere Blend Beanie',
+        category: 'Accessories',
+        price: 1199,
+        originalPrice: null,
+        description: 'Ultra-cozy fold-over beanie knit from a soft wool-cashmere blend for supreme winter warmth.',
+        image: 'https://images.unsplash.com/photo-1576871337632-b9aef4c17ab9?auto=format&fit=crop&q=80&w=800',
+        rating: 4.7,
+        reviewCount: 67,
+        sizes: ['One Size'],
+        colors: ['Cream', 'Heather Grey', 'Black'],
+        badge: null
+      },
+      {
+        id: 'prod-16',
+        name: 'Pleated High-Waisted Skirt',
+        category: 'Women',
+        price: 1799,
+        originalPrice: 2299,
+        description: 'Sharp accordion pleated midi skirt featuring a comfortable concealed stretch waistband and fluid drape movement.',
+        image: 'https://images.unsplash.com/photo-1583496661160-fb5886a0aaaa?auto=format&fit=crop&q=80&w=800',
+        rating: 4.6,
+        reviewCount: 51,
+        sizes: ['XS', 'S', 'M', 'L'],
+        colors: ['Black', 'Emerald', 'Navy'],
+        badge: 'Sale'
+      }
+    ];
+
+    // --- CONTEXT CREATION ---
+    const StoreContext = createContext();
+
+    function StoreProvider({ children }) {
+      const [page, setPage] = useState('home');
+      const [selectedProductId, setSelectedProductId] = useState(null);
+      const [searchTerm, setSearchTerm] = useState('');
+      const [selectedCategory, setSelectedCategory] = useState('All');
+      const [priceRange, setPriceRange] = useState(6000);
+      const [sortBy, setSortBy] = useState('featured');
+      const [minRating, setMinRating] = useState(0);
+
+      // LocalStorage persistence for Cart and Wishlist
+      const [cart, setCart] = useState(() => {
+        try {
+          const saved = localStorage.getItem('stylecart_cart');
+          return saved ? JSON.parse(saved) : [];
+        } catch(e) { return []; }
+      });
+
+      const [wishlist, setWishlist] = useState(() => {
+        try {
+          const saved = localStorage.getItem('stylecart_wishlist');
+          return saved ? JSON.parse(saved) : [];
+        } catch(e) { return []; }
+      });
+
+      const [recentOrder, setRecentOrder] = useState(null);
+      const [toast, setToast] = useState(null);
+
+      useEffect(() => {
+        localStorage.setItem('stylecart_cart', JSON.stringify(cart));
+      }, [cart]);
+
+      useEffect(() => {
+        localStorage.setItem('stylecart_wishlist', JSON.stringify(wishlist));
+      }, [wishlist]);
+
+      // URL Hash Router Sync
+      useEffect(() => {
+        const handleHashChange = () => {
+          const hash = window.location.hash.replace('#/', '').replace('#', '');
+          if (!hash) {
+            setPage('home');
+            return;
+          }
+          const [view, param] = hash.split('/');
+          if (view === 'product' && param) {
+            setSelectedProductId(param);
+            setPage('product-detail');
+          } else if (['home', 'shop', 'cart', 'wishlist', 'checkout', 'confirmation', 'about', 'contact'].includes(view)) {
+            setPage(view);
+          } else {
+            setPage('404');
+          }
+        };
+
+        handleHashChange();
+        window.addEventListener('hashchange', handleHashChange);
+        return () => window.removeEventListener('hashchange', handleHashChange);
+      }, []);
+
+      const navigate = (targetPage, param = null) => {
+        if (targetPage === 'product-detail' && param) {
+          setSelectedProductId(param);
+          window.location.hash = `#/product/${param}`;
+        } else {
+          window.location.hash = `#/${targetPage === 'home' ? '' : targetPage}`;
+        }
+        setPage(targetPage);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      const showToast = (message) => {
+        setToast(message);
+        setTimeout(() => setToast(null), 3000);
+      };
+
+      const addToCart = (product, size, color, quantity = 1) => {
+        setCart(prev => {
+          const existingIndex = prev.findIndex(item => item.product.id === product.id && item.size === size && item.color === color);
+          if (existingIndex > -1) {
+            const updated = [...prev];
+            updated[existingIndex].quantity += quantity;
+            return updated;
+          } else {
+            return [...prev, { product, size, color, quantity }];
+          }
+        });
+        showToast(`Added ${product.name} (${size}) to Bag`);
+      };
+
+      const removeFromCart = (index) => {
+        setCart(prev => prev.filter((_, i) => i !== index));
+        showToast('Item removed from cart');
+      };
+
+      const updateQuantity = (index, delta) => {
+        setCart(prev => {
+          const updated = [...prev];
+          const newQty = updated[index].quantity + delta;
+          if (newQty <= 0) return prev.filter((_, i) => i !== index);
+          updated[index].quantity = newQty;
+          return updated;
+        });
+      };
+
+      const toggleWishlist = (productId) => {
+        setWishlist(prev => {
+          const exists = prev.includes(productId);
+          if (exists) {
+            showToast('Removed from Wishlist');
+            return prev.filter(id => id !== productId);
+          } else {
+            showToast('Saved to Wishlist');
+            return [...prev, productId];
+          }
+        });
+      };
+
+      const clearCart = () => setCart([]);
+
+      // Filtered & Sorted Products memoization
+      const filteredProducts = useMemo(() => {
+        return PRODUCTS_DATA.filter(item => {
+          const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                                item.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                                item.description.toLowerCase().includes(searchTerm.toLowerCase());
+          const matchesCategory = selectedCategory === 'All' || item.category.toLowerCase() === selectedCategory.toLowerCase();
+          const matchesPrice = item.price <= priceRange;
+          const matchesRating = item.rating >= minRating;
+
+          return matchesSearch && matchesCategory && matchesPrice && matchesRating;
+        }).sort((a, b) => {
+          if (sortBy === 'price-low') return a.price - b.price;
+          if (sortBy === 'price-high') return b.price - a.price;
+          if (sortBy === 'rating') return b.rating - a.rating;
+          if (sortBy === 'newest') return b.id.localeCompare(a.id);
+          return 0; // default featured
+        });
+      }, [searchTerm, selectedCategory, priceRange, minRating, sortBy]);
+
+      const cartTotalCount = useMemo(() => cart.reduce((acc, curr) => acc + curr.quantity, 0), [cart]);
+
+      const value = {
+        page,
+        navigate,
+        products: PRODUCTS_DATA,
+        filteredProducts,
+        selectedProductId,
+        cart,
+        wishlist,
+        addToCart,
+        removeFromCart,
+        updateQuantity,
+        clearCart,
+        toggleWishlist,
+        searchTerm,
+        setSearchTerm,
+        selectedCategory,
+        setSelectedCategory,
+        priceRange,
+        setPriceRange,
+        sortBy,
+        setSortBy,
+        minRating,
+        setMinRating,
+        cartTotalCount,
+        recentOrder,
+        setRecentOrder,
+        toast,
+        showToast
+      };
+
+      return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+    }
+
+    const useStore = () => useContext(StoreContext);
+
+    // --- REUSABLE COMPONENTS ---
+
+    function Toast() {
+      const { toast } = useStore();
+      if (!toast) return null;
+
+      return (
+        <div className="fixed bottom-6 right-6 z-50 bg-neutral-900 text-white text-sm font-medium px-5 py-3 rounded-xl shadow-2xl flex items-center space-x-3 transition-all transform animate-bounce">
+          <Icons.Check className="w-5 h-5 text-emerald-400" />
+          <span>{toast}</span>
+        </div>
+      );
+    }
+
+    function RatingStars({ rating, count }) {
+      return (
+        <div className="flex items-center space-x-1">
+          {[1, 2, 3, 4, 5].map((star) => (
+            <span key={star} className={star <= Math.floor(rating) ? 'text-amber-400' : 'text-neutral-300'}>
+              <Icons.Star filled={star <= Math.floor(rating)} className="w-3.5 h-3.5" />
+            </span>
+          ))}
+          {count !== undefined && (
+            <span className="text-xs text-neutral-500 font-medium ml-1">({count})</span>
+          )}
+        </div>
+      );
+    }
+
+    function ProductCard({ product }) {
+      const { navigate, wishlist, toggleWishlist, addToCart } = useStore();
+      const isWishlisted = wishlist.includes(product.id);
+
+      return (
+        <div className="group relative bg-white border border-neutral-200/80 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
+          <div>
+            {/* Image Box */}
+            <div className="relative aspect-[3/4] bg-neutral-100 overflow-hidden cursor-pointer" onClick={() => navigate('product-detail', product.id)}>
+              <img 
+                src={product.image} 
+                alt={product.name} 
+                className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
+                loading="lazy"
+              />
+              
+              {/* Badges */}
+              {product.badge && (
+                <span className={`absolute top-3 left-3 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full text-white shadow-sm ${
+                  product.badge === 'Sale' ? 'bg-rose-600' : 'bg-neutral-900'
+                }`}>
+                  {product.badge}
+                </span>
+              )}
+
+              {/* Wishlist Button */}
+              <button 
+                onClick={(e) => { e.stopPropagation(); toggleWishlist(product.id); }}
+                className="absolute top-3 right-3 p-2 bg-white/90 backdrop-blur-md rounded-full shadow-md hover:bg-white text-neutral-700 hover:text-rose-500 transition-colors"
+                aria-label="Save to Wishlist"
+              >
+                <Icons.Heart filled={isWishlisted} className={`w-4 h-4 ${isWishlisted ? 'text-rose-500' : ''}`} />
+              </button>
+
+              {/* Quick Add Overlay Button */}
+              <button 
+                onClick={(e) => { 
+                  e.stopPropagation(); 
+                  addToCart(product, product.sizes[0], product.colors[0], 1); 
+                }}
+                className="absolute bottom-3 left-3 right-3 py-2.5 bg-neutral-900/95 text-white text-xs font-semibold uppercase tracking-wider rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-200 shadow-lg hover:bg-neutral-900 flex items-center justify-center space-x-2"
+              >
+                <Icons.ShoppingBag className="w-3.5 h-3.5" />
+                <span>Quick Add</span>
+              </button>
+            </div>
+
+            {/* Info Box */}
+            <div className="p-4 cursor-pointer" onClick={() => navigate('product-detail', product.id)}>
+              <div className="text-xs font-medium text-neutral-400 uppercase tracking-wider mb-1">
+                {product.category}
+              </div>
+              <h3 className="font-semibold text-neutral-900 text-sm line-clamp-1 group-hover:text-neutral-600 transition-colors">
+                {product.name}
+              </h3>
+              
+              <div className="mt-2 flex items-center justify-between">
+                <RatingStars rating={product.rating} count={product.reviewCount} />
+              </div>
+            </div>
+          </div>
+
+          <div className="p-4 pt-0 flex items-baseline justify-between">
+            <div className="flex items-baseline space-x-2">
+              <span className="text-base font-bold text-neutral-900">{formatPrice(product.price)}</span>
+              {product.originalPrice && (
+                <span className="text-xs text-neutral-400 line-through">{formatPrice(product.originalPrice)}</span>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- NAVIGATION HEADER ---
+
+    function Header() {
+      const { page, navigate, cartTotalCount, wishlist, searchTerm, setSearchTerm } = useStore();
+      const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+      const [searchOpen, setSearchOpen] = useState(false);
+
+      const navLinks = [
+        { name: 'Home', view: 'home' },
+        { name: 'Shop', view: 'shop' },
+        { name: 'About', view: 'about' },
+        { name: 'Contact', view: 'contact' },
+      ];
+
+      return (
+        <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-neutral-200">
+          {/* Portfolio Disclaimer Top Banner */}
+          <div className="bg-neutral-900 text-white text-[11px] py-1.5 px-4 text-center tracking-wide font-medium">
+            <span className="bg-rose-500 text-white uppercase text-[9px] px-2 py-0.5 rounded mr-2 font-bold">Demo Portfolio</span>
+            Fictional fashion store created for frontend demonstration. No real purchases will be processed.
+          </div>
+
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex items-center justify-between h-16">
+              
+              {/* Brand Logo */}
+              <div className="flex items-center space-x-8">
+                <button onClick={() => navigate('home')} className="text-2xl font-black tracking-tight text-neutral-900 uppercase">
+                  STYLE<span className="text-neutral-400 font-light">CART</span>
+                </button>
+
+                {/* Desktop Nav */}
+                <nav className="hidden md:flex space-x-6">
+                  {navLinks.map((link) => (
+                    <button
+                      key={link.view}
+                      onClick={() => navigate(link.view)}
+                      className={`text-sm font-medium transition-colors ${
+                        page === link.view ? 'text-neutral-900 border-b-2 border-neutral-900 py-5' : 'text-neutral-600 hover:text-neutral-900'
+                      }`}
+                    >
+                      {link.name}
+                    </button>
+                  ))}
+                </nav>
+              </div>
+
+              {/* Action Icons */}
+              <div className="flex items-center space-x-4 sm:space-x-6">
+                
+                {/* Search Bar Inline Toggle */}
+                <div className="relative">
+                  {searchOpen ? (
+                    <div className="flex items-center border border-neutral-300 rounded-full px-3 py-1 bg-neutral-50">
+                      <Icons.Search className="w-4 h-4 text-neutral-400 mr-2" />
+                      <input 
+                        type="text" 
+                        placeholder="Search wardrobe..."
+                        value={searchTerm}
+                        onChange={(e) => {
+                          setSearchTerm(e.target.value);
+                          if (page !== 'shop') navigate('shop');
+                        }}
+                        autoFocus
+                        className="bg-transparent text-xs text-neutral-800 focus:outline-none w-32 sm:w-48"
+                      />
+                      <button onClick={() => setSearchOpen(false)} className="text-neutral-400 hover:text-neutral-700 ml-1">
+                        <Icons.X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button 
+                      onClick={() => { setSearchOpen(true); if(page !== 'shop') navigate('shop'); }}
+                      className="text-neutral-700 hover:text-neutral-900 p-1"
+                      aria-label="Search"
+                    >
+                      <Icons.Search className="w-5 h-5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Wishlist Button */}
+                <button 
+                  onClick={() => navigate('wishlist')} 
+                  className="relative text-neutral-700 hover:text-neutral-900 p-1"
+                  aria-label="Wishlist"
+                >
+                  <Icons.Heart className="w-5 h-5" />
+                  {wishlist.length > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-neutral-900 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                      {wishlist.length}
+                    </span>
+                  )}
+                </button>
+
+                {/* Cart Button */}
+                <button 
+                  onClick={() => navigate('cart')}
+                  className="relative text-neutral-700 hover:text-neutral-900 p-1 flex items-center"
+                  aria-label="Cart"
+                >
+                  <Icons.ShoppingBag className="w-5 h-5" />
+                  {cartTotalCount > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-rose-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                      {cartTotalCount}
+                    </span>
+                  )}
+                </button>
+
+                {/* Mobile Hamburger Toggle */}
+                <button 
+                  onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                  className="md:hidden text-neutral-700 hover:text-neutral-900 p-1"
+                  aria-label="Toggle Navigation Menu"
+                >
+                  {mobileMenuOpen ? <Icons.X className="w-6 h-6" /> : <Icons.Menu className="w-6 h-6" />}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Drawer */}
+          {mobileMenuOpen && (
+            <div className="md:hidden border-t border-neutral-200 bg-white px-4 pt-4 pb-6 space-y-3">
+              {navLinks.map((link) => (
+                <button
+                  key={link.view}
+                  onClick={() => {
+                    navigate(link.view);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`block w-full text-left text-base font-medium py-2 px-3 rounded-lg ${
+                    page === link.view ? 'bg-neutral-100 text-neutral-900 font-bold' : 'text-neutral-600 hover:bg-neutral-50'
+                  }`}
+                >
+                  {link.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </header>
+      );
+    }
+
+    // --- FOOTER COMPONENT ---
+
+    function Footer() {
+      const { navigate, showToast } = useStore();
+      const [email, setEmail] = useState('');
+
+      const handleSubscribe = (e) => {
+        e.preventDefault();
+        if (!email || !email.includes('@')) {
+          showToast('Please enter a valid email address');
+          return;
+        }
+        showToast('Thank you for subscribing to StyleCart updates!');
+        setEmail('');
+      };
+
+      return (
+        <footer className="bg-neutral-950 text-neutral-400 text-sm mt-20 border-t border-neutral-800">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
+              
+              {/* Brand Column */}
+              <div className="space-y-4">
+                <span className="text-xl font-black text-white tracking-wider">STYLECART</span>
+                <p className="text-xs leading-relaxed text-neutral-400">
+                  Modern essentials and statement pieces designed for everyday confidence. Minimalist cuts, premium fabrics, effortless everyday wear.
+                </p>
+                <div className="pt-2 text-xs text-neutral-500 font-mono">
+                  &copy; 2026 StyleCart Demo. Portfolio Project.
+                </div>
+              </div>
+
+              {/* Quick Links */}
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">Shop Categories</h4>
+                <ul className="space-y-2.5 text-xs">
+                  <li><button onClick={() => navigate('shop')} className="hover:text-white transition-colors">Women's Collection</button></li>
+                  <li><button onClick={() => navigate('shop')} className="hover:text-white transition-colors">Men's Apparel</button></li>
+                  <li><button onClick={() => navigate('shop')} className="hover:text-white transition-colors">Accessories & Bags</button></li>
+                  <li><button onClick={() => navigate('shop')} className="hover:text-white transition-colors">New Season Arrivals</button></li>
+                </ul>
+              </div>
+
+              {/* Company */}
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">Company</h4>
+                <ul className="space-y-2.5 text-xs">
+                  <li><button onClick={() => navigate('about')} className="hover:text-white transition-colors">About Our Brand</button></li>
+                  <li><button onClick={() => navigate('contact')} className="hover:text-white transition-colors">Contact Support</button></li>
+                  <li><button onClick={() => navigate('shop')} className="hover:text-white transition-colors">Sustainability & Ethics</button></li>
+                  <li><button onClick={() => navigate('shop')} className="hover:text-white transition-colors">Career Opportunities</button></li>
+                </ul>
+              </div>
+
+              {/* Newsletter */}
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">Join The Club</h4>
+                <p className="text-xs text-neutral-400 mb-4">
+                  Subscribe to receive updates, access to exclusive drop launches, and 15% off your initial order.
+                </p>
+                <form onSubmit={handleSubscribe} className="space-y-2">
+                  <input
+                    type="email"
+                    placeholder="Enter your email address"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-neutral-500"
+                  />
+                  <button type="submit" className="w-full bg-white text-neutral-900 hover:bg-neutral-200 font-semibold text-xs py-2.5 rounded-xl transition-colors">
+                    Subscribe Now
+                  </button>
+                </form>
+              </div>
+
+            </div>
+
+            {/* Bottom Bar */}
+            <div className="mt-12 pt-8 border-t border-neutral-800/80 flex flex-col sm:flex-row items-center justify-between text-xs text-neutral-500">
+              <p>Designed and built as a React Frontend Developer Portfolio Project.</p>
+              <div className="flex space-x-4 mt-4 sm:mt-0 font-medium text-[11px]">
+                <span>UPI / Cards / NetBanking Demo</span>
+                <span>•</span>
+                <span>Free Express Delivery Mockup</span>
+              </div>
+            </div>
+          </div>
+        </footer>
+      );
+    }
+
+    // --- HOME PAGE VIEW ---
+
+    function HomePage() {
+      const { navigate, products } = useStore();
+      const featuredProducts = useMemo(() => products.slice(0, 8), [products]);
+
+      return (
+        <div className="space-y-16">
+          {/* Hero Section */}
+          <section className="relative bg-neutral-900 rounded-3xl overflow-hidden mx-4 sm:mx-6 lg:mx-8 mt-4 text-white min-h-[520px] flex items-center">
+            <div className="absolute inset-0 z-0 opacity-40">
+              <img 
+                src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&q=80&w=1600" 
+                alt="Fashion Hero Banner"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="relative z-10 max-w-2xl px-6 sm:px-12 py-16">
+              <span className="text-xs font-semibold uppercase tracking-widest text-neutral-300 bg-neutral-800/80 backdrop-blur-md px-3 py-1 rounded-full inline-block mb-4 border border-neutral-700">
+                Autumn / Winter 2026 Collection
+              </span>
+              <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight leading-tight mb-4">
+                Style That Moves With You
+              </h1>
+              <p className="text-base sm:text-lg text-neutral-300 font-normal leading-relaxed mb-8">
+                Discover modern essentials and statement pieces designed for everyday confidence. High-grade materials crafted for fluid silhouettes.
+              </p>
+              <div className="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4">
+                <button 
+                  onClick={() => navigate('shop')}
+                  className="bg-white text-neutral-950 font-bold px-7 py-3.5 rounded-xl hover:bg-neutral-200 transition-all flex items-center justify-center space-x-2 shadow-lg"
+                >
+                  <span>Shop New Arrivals</span>
+                  <Icons.ArrowRight className="w-4 h-4" />
+                </button>
+                <button 
+                  onClick={() => navigate('shop')}
+                  className="bg-neutral-800/80 backdrop-blur-md border border-neutral-700 text-white font-semibold px-7 py-3.5 rounded-xl hover:bg-neutral-800 transition-all text-center"
+                >
+                  Explore Collection
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* Value Highlights */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+              <div className="bg-white border border-neutral-200/80 p-6 rounded-2xl flex items-start space-x-4">
+                <div className="p-3 bg-neutral-100 rounded-xl text-neutral-900">
+                  <Icons.Truck className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-neutral-900 text-sm">Complimentary Shipping</h3>
+                  <p className="text-xs text-neutral-500 mt-1">Free standard delivery on all domestic orders over ₹2,999.</p>
+                </div>
+              </div>
+              <div className="bg-white border border-neutral-200/80 p-6 rounded-2xl flex items-start space-x-4">
+                <div className="p-3 bg-neutral-100 rounded-xl text-neutral-900">
+                  <Icons.RefreshCw className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-neutral-900 text-sm">30-Day Easy Returns</h3>
+                  <p className="text-xs text-neutral-500 mt-1">Hassle-free return policy with pre-paid return shipping labels.</p>
+                </div>
+              </div>
+              <div className="bg-white border border-neutral-200/80 p-6 rounded-2xl flex items-start space-x-4">
+                <div className="p-3 bg-neutral-100 rounded-xl text-neutral-900">
+                  <Icons.ShieldCheck className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-neutral-900 text-sm">Guaranteed Quality</h3>
+                  <p className="text-xs text-neutral-500 mt-1">Ethically sourced fabrics designed for durability and comfort.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Featured Categories Grid */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex items-end justify-between mb-8">
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight text-neutral-900">Featured Categories</h2>
+                <p className="text-xs text-neutral-500 mt-1">Explore curated essentials by department</p>
+              </div>
+              <button onClick={() => navigate('shop')} className="text-xs font-semibold text-neutral-900 hover:underline flex items-center space-x-1">
+                <span>View All</span>
+                <Icons.ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+              {[
+                { name: 'Women', img: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&q=80&w=600' },
+                { name: 'Men', img: 'https://images.unsplash.com/photo-1488161628813-04466f872be2?auto=format&fit=crop&q=80&w=600' },
+                { name: 'Accessories', img: 'https://images.unsplash.com/photo-1523206489230-c012c64b2b48?auto=format&fit=crop&q=80&w=600' },
+                { name: 'New Arrivals', img: 'https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&q=80&w=600' },
+              ].map((cat) => (
+                <div 
+                  key={cat.name}
+                  onClick={() => navigate('shop')}
+                  className="group relative aspect-[4/5] rounded-2xl overflow-hidden cursor-pointer bg-neutral-100 shadow-sm"
+                >
+                  <img src={cat.img} alt={cat.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/80 via-neutral-950/20 to-transparent flex items-end p-5">
+                    <div>
+                      <h3 className="text-lg font-bold text-white">{cat.name}</h3>
+                      <span className="text-xs text-neutral-300 font-medium group-hover:underline inline-flex items-center space-x-1 mt-1">
+                        <span>Browse Items</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Featured Products Showcase */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex items-end justify-between mb-8">
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight text-neutral-900">Popular Staples</h2>
+                <p className="text-xs text-neutral-500 mt-1">Our most loved garments this week</p>
+              </div>
+              <button onClick={() => navigate('shop')} className="text-xs font-semibold text-neutral-900 hover:underline flex items-center space-x-1">
+                <span>Shop Entire Catalog</span>
+                <Icons.ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {featuredProducts.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          </section>
+
+          {/* Promotional Banner */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="bg-neutral-100 border border-neutral-200 rounded-3xl p-8 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-8">
+              <div className="max-w-xl">
+                <span className="text-xs font-bold uppercase tracking-widest text-rose-600 mb-2 block">Limited Time Event</span>
+                <h2 className="text-3xl sm:text-4xl font-extrabold text-neutral-900 tracking-tight mb-3">
+                  Mid-Season Sale — Up to 30% Off
+                </h2>
+                <p className="text-sm text-neutral-600 leading-relaxed">
+                  Upgrade your wardrobe essentials with lightweight knits, relaxed linen shirts, and structured denim jackets.
+                </p>
+              </div>
+              <button 
+                onClick={() => navigate('shop')}
+                className="bg-neutral-900 text-white font-bold px-8 py-4 rounded-xl hover:bg-neutral-800 transition-colors shadow-md whitespace-nowrap"
+              >
+                Shop Sale Now
+              </button>
+            </div>
+          </section>
+        </div>
+      );
+    }
+
+    // --- SHOP PAGE VIEW ---
+
+    function ShopPage() {
+      const { 
+        filteredProducts, 
+        searchTerm, setSearchTerm, 
+        selectedCategory, setSelectedCategory,
+        priceRange, setPriceRange,
+        sortBy, setSortBy,
+        minRating, setMinRating
+      } = useStore();
+
+      const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+
+      const resetFilters = () => {
+        setSearchTerm('');
+        setSelectedCategory('All');
+        setPriceRange(200);
+        setSortBy('featured');
+        setMinRating(0);
+      };
+
+      const categories = ['All', 'Women', 'Men', 'Accessories', 'New Arrivals'];
+
+      return (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          
+          {/* Page Header */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-neutral-200 mb-8 gap-4">
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight text-neutral-900">Catalog Collection</h1>
+              <p className="text-xs text-neutral-500 mt-1">Showing {filteredProducts.length} results</p>
+            </div>
+
+            {/* Mobile Filter Toggle & Sort selector */}
+            <div className="flex items-center space-x-4 justify-between md:justify-end">
+              <button 
+                onClick={() => setMobileFilterOpen(!mobileFilterOpen)}
+                className="md:hidden flex items-center space-x-2 border border-neutral-300 px-4 py-2 rounded-xl text-xs font-semibold text-neutral-700 bg-white"
+              >
+                <Icons.Filter className="w-4 h-4" />
+                <span>Filters</span>
+              </button>
+
+              <div className="flex items-center space-x-2">
+                <label className="text-xs font-medium text-neutral-500 hidden sm:inline">Sort by:</label>
+                <select 
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="bg-white border border-neutral-300 text-xs font-medium text-neutral-800 rounded-xl px-3 py-2 focus:outline-none focus:border-neutral-900"
+                >
+                  <option value="featured">Featured</option>
+                  <option value="price-low">Price: Low to High</option>
+                  <option value="price-high">Price: High to Low</option>
+                  <option value="rating">Highest Rated</option>
+                  <option value="newest">Newest Arrivals</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+            
+            {/* Sidebar Controls (Desktop + Mobile Drawer) */}
+            <div className={`md:block ${mobileFilterOpen ? 'block' : 'hidden'} space-y-8 bg-white md:bg-transparent p-6 md:p-0 rounded-2xl border md:border-none border-neutral-200`}>
+              
+              {/* Search Bar */}
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-900 mb-3">Search</h3>
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder="Search by name..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="w-full bg-white border border-neutral-300 rounded-xl pl-9 pr-3 py-2 text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
+                  />
+                  <Icons.Search className="w-4 h-4 text-neutral-400 absolute left-3 top-2.5" />
+                </div>
+              </div>
+
+              {/* Category Filter */}
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-900 mb-3">Categories</h3>
+                <div className="space-y-1.5">
+                  {categories.map((cat) => (
+                    <button
+                      key={cat}
+                      onClick={() => setSelectedCategory(cat)}
+                      className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
+                        selectedCategory === cat ? 'bg-neutral-900 text-white' : 'text-neutral-600 hover:bg-neutral-100'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Price Filter Slider */}
+              <div>
+                <div className="flex justify-between items-center mb-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-900">Max Price</h3>
+                  <span className="text-xs font-bold text-neutral-900">{formatPrice(priceRange)}</span>
+                </div>
+                <input 
+                  type="range"
+                  min="500"
+                  max="6000"
+                  step="100"
+                  value={priceRange}
+                  onChange={(e) => setPriceRange(Number(e.target.value))}
+                  className="w-full accent-neutral-900 cursor-pointer"
+                />
+                <div className="flex justify-between text-[10px] text-neutral-400 mt-1 font-mono">
+                  <span>₹500</span>
+                  <span>₹6,000</span>
+                </div>
+              </div>
+
+              {/* Rating Filter */}
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-900 mb-3">Minimum Rating</h3>
+                <div className="space-y-2">
+                  {[4.5, 4.0, 3.5, 0].map((rating) => (
+                    <button
+                      key={rating}
+                      onClick={() => setMinRating(rating)}
+                      className={`w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium flex items-center justify-between ${
+                        minRating === rating ? 'bg-neutral-100 font-bold border border-neutral-300' : 'text-neutral-600 hover:bg-neutral-50'
+                      }`}
+                    >
+                      <span>{rating === 0 ? 'All Ratings' : `${rating}+ Stars`}</span>
+                      {rating > 0 && <Icons.Star filled className="w-3.5 h-3.5 text-amber-400" />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Clear Filters CTA */}
+              <button
+                onClick={resetFilters}
+                className="w-full py-2.5 text-xs font-semibold text-neutral-700 hover:text-neutral-900 border border-neutral-300 hover:border-neutral-400 rounded-xl transition-colors"
+              >
+                Reset All Filters
+              </button>
+
+            </div>
+
+            {/* Main Product Grid */}
+            <div className="md:col-span-3">
+              {filteredProducts.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {filteredProducts.map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))}
+                </div>
+              ) : (
+                /* Empty Search State */
+                <div className="bg-white border border-neutral-200/80 rounded-2xl p-12 text-center space-y-4 my-6">
+                  <div className="w-12 h-12 bg-neutral-100 text-neutral-400 rounded-full flex items-center justify-center mx-auto">
+                    <Icons.Search className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-lg font-bold text-neutral-900">No products match your criteria</h3>
+                  <p className="text-xs text-neutral-500 max-w-sm mx-auto">
+                    Try clearing your search terms or lowering your filter parameters to browse our wardrobe catalog.
+                  </p>
+                  <button
+                    onClick={resetFilters}
+                    className="bg-neutral-900 text-white font-semibold text-xs px-6 py-2.5 rounded-xl hover:bg-neutral-800 transition-colors"
+                  >
+                    Clear All Filters
+                  </button>
+                </div>
+              )}
+            </div>
+
+          </div>
+        </div>
+      );
+    }
+
+    // --- PRODUCT DETAILS PAGE VIEW ---
+
+    function ProductDetailPage() {
+      const { selectedProductId, products, addToCart, wishlist, toggleWishlist, navigate } = useStore();
+      
+      const product = useMemo(() => {
+        return products.find(p => p.id === selectedProductId) || products[0];
+      }, [selectedProductId, products]);
+
+      const [selectedSize, setSelectedSize] = useState(product?.sizes[0] || 'M');
+      const [selectedColor, setSelectedColor] = useState(product?.colors[0] || 'Black');
+      const [quantity, setQuantity] = useState(1);
+
+      useEffect(() => {
+        if (product) {
+          setSelectedSize(product.sizes[0]);
+          setSelectedColor(product.colors[0]);
+          setQuantity(1);
+        }
+      }, [product]);
+
+      if (!product) return null;
+
+      const isWishlisted = wishlist.includes(product.id);
+
+      return (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          {/* Breadcrumbs */}
+          <nav className="flex items-center space-x-2 text-xs text-neutral-500 mb-8">
+            <button onClick={() => navigate('home')} className="hover:text-neutral-900">Home</button>
+            <span>/</span>
+            <button onClick={() => navigate('shop')} className="hover:text-neutral-900">Shop</button>
+            <span>/</span>
+            <span className="text-neutral-900 font-medium truncate">{product.name}</span>
+          </nav>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+            
+            {/* Gallery Section */}
+            <div className="space-y-4">
+              <div className="aspect-[3/4] rounded-2xl overflow-hidden bg-neutral-100 border border-neutral-200">
+                <img 
+                  src={product.image} 
+                  alt={product.name} 
+                  className="w-full h-full object-cover object-center"
+                />
+              </div>
+            </div>
+
+            {/* Product Details Section */}
+            <div className="space-y-6">
+              <div>
+                <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">{product.category}</span>
+                <h1 className="text-3xl font-extrabold text-neutral-900 mt-1">{product.name}</h1>
+                <div className="flex items-center space-x-4 mt-3">
+                  <RatingStars rating={product.rating} count={product.reviewCount} />
+                  <span className="text-xs text-emerald-600 font-semibold bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">In Stock</span>
+                </div>
+              </div>
+
+              {/* Price Display */}
+              <div className="flex items-baseline space-x-3 pt-2">
+                <span className="text-3xl font-bold text-neutral-900">{formatPrice(product.price)}</span>
+                {product.originalPrice && (
+                  <span className="text-lg text-neutral-400 line-through">{formatPrice(product.originalPrice)}</span>
+                )}
+                {product.originalPrice && (
+                  <span className="text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2 py-1 rounded">
+                    Save {formatPrice(product.originalPrice - product.price)}
+                  </span>
+                )}
+              </div>
+
+              <p className="text-sm text-neutral-600 leading-relaxed border-t border-b border-neutral-200 py-4">
+                {product.description}
+              </p>
+
+              {/* Color Selector */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-900 mb-3">
+                  Color: <span className="font-medium text-neutral-600">{selectedColor}</span>
+                </label>
+                <div className="flex space-x-3">
+                  {product.colors.map((color) => (
+                    <button
+                      key={color}
+                      onClick={() => setSelectedColor(color)}
+                      className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-all ${
+                        selectedColor === color 
+                          ? 'border-neutral-900 bg-neutral-900 text-white shadow-sm' 
+                          : 'border-neutral-300 text-neutral-700 hover:border-neutral-400'
+                      }`}
+                    >
+                      {color}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Size Selector */}
+              <div>
+                <div className="flex justify-between items-center mb-3">
+                  <label className="text-xs font-bold uppercase tracking-wider text-neutral-900">
+                    Size: <span className="font-medium text-neutral-600">{selectedSize}</span>
+                  </label>
+                  <button className="text-xs text-neutral-500 underline hover:text-neutral-900">Size Guide</button>
+                </div>
+                <div className="grid grid-cols-5 gap-2">
+                  {product.sizes.map((size) => (
+                    <button
+                      key={size}
+                      onClick={() => setSelectedSize(size)}
+                      className={`py-2.5 rounded-xl text-xs font-bold border transition-all ${
+                        selectedSize === size 
+                          ? 'border-neutral-900 bg-neutral-900 text-white' 
+                          : 'border-neutral-200 text-neutral-800 hover:border-neutral-400'
+                      }`}
+                    >
+                      {size}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Quantity Selector & Add CTAs */}
+              <div className="pt-4 space-y-4">
+                <div className="flex items-center space-x-4">
+                  <div className="flex items-center border border-neutral-300 rounded-xl bg-white p-1">
+                    <button 
+                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                      className="p-2 text-neutral-600 hover:text-neutral-900"
+                    >
+                      <Icons.Minus className="w-4 h-4" />
+                    </button>
+                    <span className="w-10 text-center text-sm font-bold text-neutral-900">{quantity}</span>
+                    <button 
+                      onClick={() => setQuantity(quantity + 1)}
+                      className="p-2 text-neutral-600 hover:text-neutral-900"
+                    >
+                      <Icons.Plus className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <button 
+                    onClick={() => addToCart(product, selectedSize, selectedColor, quantity)}
+                    className="flex-1 bg-neutral-900 hover:bg-neutral-800 text-white font-bold py-3.5 px-6 rounded-xl transition-colors shadow-lg flex items-center justify-center space-x-2 text-sm"
+                  >
+                    <Icons.ShoppingBag className="w-4 h-4" />
+                    <span>Add to Bag</span>
+                  </button>
+
+                  <button 
+                    onClick={() => toggleWishlist(product.id)}
+                    className="p-3.5 border border-neutral-300 rounded-xl hover:border-neutral-400 text-neutral-700 transition-colors"
+                    aria-label="Wishlist"
+                  >
+                    <Icons.Heart filled={isWishlisted} className={`w-5 h-5 ${isWishlisted ? 'text-rose-500' : ''}`} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Garment Highlights */}
+              <div className="border-t border-neutral-200 pt-6 space-y-3 text-xs text-neutral-600">
+                <div className="flex items-center space-x-3">
+                  <Icons.Truck className="w-4 h-4 text-neutral-800" />
+                  <span>Ships within 24 hours from dispatch hub.</span>
+                </div>
+                <div className="flex items-center space-x-3">
+                  <Icons.ShieldCheck className="w-4 h-4 text-neutral-800" />
+                  <span>Ethically tailored with certified organic materials.</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- SHOPPING CART PAGE VIEW ---
+
+    function CartPage() {
+      const { cart, removeFromCart, updateQuantity, navigate } = useStore();
+
+      const subtotal = useMemo(() => cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0), [cart]);
+      const shipping = subtotal > 2999 || subtotal === 0 ? 0 : 149;
+      const estimatedTax = subtotal * 0.12;
+      const total = subtotal + shipping + estimatedTax;
+
+      if (cart.length === 0) {
+        return (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center space-y-6">
+            <div className="w-16 h-16 bg-neutral-100 rounded-full flex items-center justify-center mx-auto text-neutral-400">
+              <Icons.ShoppingBag className="w-8 h-8" />
+            </div>
+            <h2 className="text-2xl font-bold text-neutral-900">Your bag is waiting for something great.</h2>
+            <p className="text-xs text-neutral-500 max-w-sm mx-auto">
+              Explore our current arrivals to find minimalist fashion staples built for your wardrobe.
+            </p>
+            <button
+              onClick={() => navigate('shop')}
+              className="bg-neutral-900 text-white font-bold text-xs px-8 py-3.5 rounded-xl hover:bg-neutral-800 transition-colors shadow-md"
+            >
+              Continue Shopping
+            </button>
+          </div>
+        );
+      }
+
+      return (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <h1 className="text-3xl font-bold tracking-tight text-neutral-900 mb-8">Shopping Bag</h1>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+            
+            {/* Cart Items List */}
+            <div className="lg:col-span-2 space-y-6">
+              {cart.map((item, index) => (
+                <div key={`${item.product.id}-${item.size}-${item.color}`} className="flex space-x-4 p-4 bg-white border border-neutral-200/80 rounded-2xl">
+                  <img 
+                    src={item.product.image} 
+                    alt={item.product.name} 
+                    className="w-24 h-28 object-cover rounded-xl bg-neutral-100 flex-shrink-0"
+                  />
+                  
+                  <div className="flex-1 flex flex-col justify-between">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <h3 className="font-semibold text-neutral-900 text-sm">{item.product.name}</h3>
+                        <p className="text-xs text-neutral-500 mt-1">
+                          Size: <span className="font-semibold text-neutral-700">{item.size}</span> | Color: <span className="font-semibold text-neutral-700">{item.color}</span>
+                        </p>
+                      </div>
+                      <button 
+                        onClick={() => removeFromCart(index)}
+                        className="text-neutral-400 hover:text-rose-600 transition-colors p-1"
+                        aria-label="Remove item"
+                      >
+                        <Icons.Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="flex justify-between items-end mt-4">
+                      {/* Quantity Controls */}
+                      <div className="flex items-center border border-neutral-300 rounded-lg bg-neutral-50 p-0.5">
+                        <button 
+                          onClick={() => updateQuantity(index, -1)}
+                          className="px-2 py-1 text-neutral-600 hover:text-neutral-900"
+                        >
+                          <Icons.Minus className="w-3 h-3" />
+                        </button>
+                        <span className="w-6 text-center text-xs font-bold text-neutral-900">{item.quantity}</span>
+                        <button 
+                          onClick={() => updateQuantity(index, 1)}
+                          className="px-2 py-1 text-neutral-600 hover:text-neutral-900"
+                        >
+                          <Icons.Plus className="w-3 h-3" />
+                        </button>
+                      </div>
+
+                      <span className="text-base font-bold text-neutral-900">
+                        {formatPrice(item.product.price * item.quantity)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Order Summary Sidebar */}
+            <div className="bg-white border border-neutral-200/80 p-6 rounded-2xl h-fit space-y-6 shadow-sm">
+              <h2 className="text-lg font-bold text-neutral-900 pb-4 border-b border-neutral-200">Order Summary</h2>
+
+              <div className="space-y-3 text-xs">
+                <div className="flex justify-between text-neutral-600">
+                  <span>Subtotal</span>
+                  <span className="font-semibold text-neutral-900">{formatPrice(subtotal)}</span>
+                </div>
+                <div className="flex justify-between text-neutral-600">
+                  <span>Estimated Shipping</span>
+                  <span className="font-semibold text-neutral-900">
+                    {shipping === 0 ? <span className="text-emerald-600 font-bold">FREE</span> : formatPrice(shipping)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-neutral-600">
+                  <span>Estimated GST (12%)</span>
+                  <span className="font-semibold text-neutral-900">{formatPrice(estimatedTax)}</span>
+                </div>
+                {subtotal < 2999 && (
+                  <div className="bg-amber-50 border border-amber-200 text-amber-800 p-2.5 rounded-xl text-[11px]">
+                    Add <strong>{formatPrice(2999 - subtotal)}</strong> more to qualify for Free Shipping!
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-4 border-t border-neutral-200 flex justify-between items-baseline">
+                <span className="text-base font-bold text-neutral-900">Total</span>
+                <span className="text-2xl font-black text-neutral-900">{formatPrice(total)}</span>
+              </div>
+
+              <button
+                onClick={() => navigate('checkout')}
+                className="w-full bg-neutral-900 hover:bg-neutral-800 text-white font-bold py-3.5 rounded-xl transition-colors shadow-lg text-sm flex items-center justify-center space-x-2"
+              >
+                <span>Proceed to Checkout</span>
+                <Icons.ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+
+          </div>
+        </div>
+      );
+    }
+
+    // --- WISHLIST PAGE VIEW ---
+
+    function WishlistPage() {
+      const { wishlist, products, toggleWishlist, addToCart, navigate } = useStore();
+
+      const wishlistedProducts = useMemo(() => {
+        return products.filter(p => wishlist.includes(p.id));
+      }, [wishlist, products]);
+
+      if (wishlistedProducts.length === 0) {
+        return (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center space-y-6">
+            <div className="w-16 h-16 bg-neutral-100 rounded-full flex items-center justify-center mx-auto text-neutral-400">
+              <Icons.Heart className="w-8 h-8" />
+            </div>
+            <h2 className="text-2xl font-bold text-neutral-900">Your wishlist is empty.</h2>
+            <p className="text-xs text-neutral-500 max-w-sm mx-auto">
+              Save items you love by tapping the heart icon on any product card.
+            </p>
+            <button
+              onClick={() => navigate('shop')}
+              className="bg-neutral-900 text-white font-bold text-xs px-8 py-3.5 rounded-xl hover:bg-neutral-800 transition-colors shadow-md"
+            >
+              Explore Products
+            </button>
+          </div>
+        );
+      }
+
+      return (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <h1 className="text-3xl font-bold tracking-tight text-neutral-900 mb-2">Saved Wishlist</h1>
+          <p className="text-xs text-neutral-500 mb-8">{wishlistedProducts.length} items saved for later</p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {wishlistedProducts.map((product) => (
+              <div key={product.id} className="bg-white border border-neutral-200/80 rounded-2xl overflow-hidden p-4 flex flex-col justify-between">
+                <div>
+                  <div className="aspect-[3/4] bg-neutral-100 rounded-xl overflow-hidden relative cursor-pointer" onClick={() => navigate('product-detail', product.id)}>
+                    <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+                    <button 
+                      onClick={(e) => { e.stopPropagation(); toggleWishlist(product.id); }}
+                      className="absolute top-2 right-2 p-1.5 bg-white/90 rounded-full text-rose-500 shadow-sm"
+                    >
+                      <Icons.X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <div className="mt-3">
+                    <h3 className="font-semibold text-neutral-900 text-sm line-clamp-1">{product.name}</h3>
+                    <p className="text-xs text-neutral-400 mt-0.5">{product.category}</p>
+                    <p className="text-sm font-bold text-neutral-900 mt-2">{formatPrice(product.price)}</p>
+                  </div>
+                </div>
+
+                <button 
+                  onClick={() => {
+                    addToCart(product, product.sizes[0], product.colors[0], 1);
+                    toggleWishlist(product.id);
+                  }}
+                  className="w-full mt-4 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold py-2.5 rounded-xl transition-colors flex items-center justify-center space-x-2"
+                >
+                  <Icons.ShoppingBag className="w-3.5 h-3.5" />
+                  <span>Move to Bag</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // --- CHECKOUT PAGE VIEW ---
+
+    function CheckoutPage() {
+      const { cart, navigate, clearCart, setRecentOrder, showToast } = useStore();
+      const [formData, setFormData] = useState({
+        fullName: 'Jane Doe',
+        email: 'jane.doe@example.com',
+        phone: '(555) 234-5678',
+        address: '742 Evergreen Terrace',
+        city: 'Springfield',
+        state: 'IL',
+        zip: '62704',
+        cardName: 'Jane Doe',
+        cardNumber: '4532 •••• •••• 8892',
+        expiry: '12/28',
+        cvv: '884'
+      });
+
+      const subtotal = useMemo(() => cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0), [cart]);
+      const shipping = subtotal > 2999 || subtotal === 0 ? 0 : 149;
+      const tax = subtotal * 0.12;
+      const total = subtotal + shipping + tax;
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (cart.length === 0) {
+          showToast('Your bag is empty');
+          return;
+        }
+
+        const newOrder = {
+          orderId: `STC-${Math.floor(100000 + Math.random() * 900000)}`,
+          date: new Date().toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' }),
+          items: cart,
+          shippingAddress: `${formData.address}, ${formData.city}, ${formData.state} ${formData.zip}`,
+          total: total
+        };
+
+        setRecentOrder(newOrder);
+        clearCart();
+        navigate('confirmation');
+      };
+
+      if (cart.length === 0) {
+        return (
+          <div className="max-w-7xl mx-auto px-4 py-20 text-center">
+            <p className="text-sm text-neutral-500 mb-4">No items in cart to checkout.</p>
+            <button onClick={() => navigate('shop')} className="bg-neutral-900 text-white font-bold text-xs px-6 py-2.5 rounded-xl">Return to Shop</button>
+          </div>
+        );
+      }
+
+      return (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <div className="bg-amber-50 border border-amber-200 text-amber-900 p-4 rounded-2xl mb-8 flex items-center space-x-3 text-xs">
+            <Icons.Lock className="w-5 h-5 flex-shrink-0 text-amber-600" />
+            <div>
+              <strong className="font-bold">Demo Checkout Mode:</strong> No real payment information is collected or processed. Click place order below to test order confirmation.
+            </div>
+          </div>
+
+          <h1 className="text-3xl font-bold tracking-tight text-neutral-900 mb-8">Checkout</h1>
+
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+            
+            {/* Form Steps */}
+            <div className="lg:col-span-2 space-y-8">
+              
+              {/* Contact Information */}
+              <div className="bg-white border border-neutral-200/80 p-6 rounded-2xl space-y-4">
+                <h2 className="text-base font-bold text-neutral-900">1. Contact Information</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">Full Name</label>
+                    <input 
+                      type="text" 
+                      required 
+                      value={formData.fullName} 
+                      onChange={e => setFormData({...formData, fullName: e.target.value})}
+                      className="w-full bg-neutral-50 border border-neutral-300 rounded-xl px-3.5 py-2 text-xs text-neutral-900" 
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">Email Address</label>
+                    <input 
+                      type="email" 
+                      required 
+                      value={formData.email} 
+                      onChange={e => setFormData({...formData, email: e.target.value})}
+                      className="w-full bg-neutral-50 border border-neutral-300 rounded-xl px-3.5 py-2 text-xs text-neutral-900" 
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Shipping Address */}
+              <div className="bg-white border border-neutral-200/80 p-6 rounded-2xl space-y-4">
+                <h2 className="text-base font-bold text-neutral-900">2. Shipping Address</h2>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">Street Address</label>
+                    <input 
+                      type="text" 
+                      required 
+                      value={formData.address} 
+                      onChange={e => setFormData({...formData, address: e.target.value})}
+                      className="w-full bg-neutral-50 border border-neutral-300 rounded-xl px-3.5 py-2 text-xs text-neutral-900" 
+                    />
+                  </div>
+                  <div className="grid grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-700 mb-1">City</label>
+                      <input 
+                        type="text" 
+                        required 
+                        value={formData.city} 
+                        onChange={e => setFormData({...formData, city: e.target.value})}
+                        className="w-full bg-neutral-50 border border-neutral-300 rounded-xl px-3.5 py-2 text-xs text-neutral-900" 
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-700 mb-1">State</label>
+                      <input 
+                        type="text" 
+                        required 
+                        value={formData.state} 
+                        onChange={e => setFormData({...formData, state: e.target.value})}
+                        className="w-full bg-neutral-50 border border-neutral-300 rounded-xl px-3.5 py-2 text-xs text-neutral-900" 
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-700 mb-1">Postal Code</label>
+                      <input 
+                        type="text" 
+                        required 
+                        value={formData.zip} 
+                        onChange={e => setFormData({...formData, zip: e.target.value})}
+                        className="w-full bg-neutral-50 border border-neutral-300 rounded-xl px-3.5 py-2 text-xs text-neutral-900" 
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Payment Details */}
+              <div className="bg-white border border-neutral-200/80 p-6 rounded-2xl space-y-4">
+                <h2 className="text-base font-bold text-neutral-900">3. Demo Payment Method</h2>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">Cardholder Name</label>
+                    <input 
+                      type="text" 
+                      required 
+                      value={formData.cardName} 
+                      onChange={e => setFormData({...formData, cardName: e.target.value})}
+                      className="w-full bg-neutral-50 border border-neutral-300 rounded-xl px-3.5 py-2 text-xs text-neutral-900" 
+                    />
+                  </div>
+                  <div className="grid grid-cols-3 gap-4">
+                    <div className="col-span-2">
+                      <label className="block text-xs font-semibold text-neutral-700 mb-1">Card Number (Demo)</label>
+                      <input 
+                        type="text" 
+                        required 
+                        value={formData.cardNumber} 
+                        onChange={e => setFormData({...formData, cardNumber: e.target.value})}
+                        className="w-full bg-neutral-50 border border-neutral-300 rounded-xl px-3.5 py-2 text-xs text-neutral-900 font-mono" 
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-700 mb-1">Expiry / CVV</label>
+                      <input 
+                        type="text" 
+                        required 
+                        value={`${formData.expiry} - ${formData.cvv}`} 
+                        onChange={e => setFormData({...formData, expiry: e.target.value})}
+                        className="w-full bg-neutral-50 border border-neutral-300 rounded-xl px-3.5 py-2 text-xs text-neutral-900 font-mono" 
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            {/* Sidebar Summary */}
+            <div className="bg-white border border-neutral-200/80 p-6 rounded-2xl h-fit space-y-6">
+              <h2 className="text-base font-bold text-neutral-900 pb-3 border-b border-neutral-200">Summary ({cart.length} items)</h2>
+
+              <div className="space-y-3 max-h-60 overflow-y-auto custom-scrollbar pr-1">
+                {cart.map(item => (
+                  <div key={`${item.product.id}-${item.size}`} className="flex justify-between items-center text-xs">
+                    <div className="truncate max-w-[180px]">
+                      <span className="font-semibold text-neutral-900">{item.product.name}</span>
+                      <p className="text-[10px] text-neutral-400">Qty: {item.quantity} | {item.size}</p>
+                    </div>
+                    <span className="font-bold text-neutral-900">{formatPrice(item.product.price * item.quantity)}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="border-t border-neutral-200 pt-3 space-y-2 text-xs text-neutral-600">
+                <div className="flex justify-between"><span>Subtotal</span><span>{formatPrice(subtotal)}</span></div>
+                <div className="flex justify-between"><span>Shipping</span><span>{shipping === 0 ? 'FREE' : formatPrice(shipping)}</span></div>
+                <div className="flex justify-between"><span>Estimated GST</span><span>{formatPrice(tax)}</span></div>
+                <div className="flex justify-between text-base font-bold text-neutral-900 pt-2 border-t">
+                  <span>Total</span>
+                  <span>{formatPrice(total)}</span>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full bg-neutral-900 hover:bg-neutral-800 text-white font-bold py-3.5 rounded-xl transition-colors shadow-lg text-sm"
+              >
+                Place Demo Order ({formatPrice(total)})
+              </button>
+            </div>
+
+          </form>
+        </div>
+      );
+    }
+
+    // --- ORDER CONFIRMATION PAGE VIEW ---
+
+    function OrderConfirmationPage() {
+      const { recentOrder, navigate } = useStore();
+
+      if (!recentOrder) {
+        return (
+          <div className="max-w-7xl mx-auto px-4 py-20 text-center space-y-4">
+            <h2 className="text-xl font-bold">No recent order found.</h2>
+            <button onClick={() => navigate('home')} className="bg-neutral-900 text-white px-6 py-2.5 rounded-xl text-xs font-semibold">Return Home</button>
+          </div>
+        );
+      }
+
+      return (
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16">
+          <div className="bg-white border border-neutral-200/80 rounded-3xl p-8 sm:p-12 shadow-sm text-center space-y-6">
+            
+            <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+              <Icons.Check className="w-8 h-8" />
+            </div>
+
+            <div>
+              <span className="text-xs font-bold text-emerald-600 uppercase tracking-widest bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+                Order Confirmed
+              </span>
+              <h1 className="text-3xl font-black text-neutral-900 mt-3">Thank you for your order!</h1>
+              <p className="text-xs text-neutral-500 mt-1">Order Reference: <span className="font-mono font-bold text-neutral-900">{recentOrder.orderId}</span></p>
+            </div>
+
+            <div className="bg-neutral-50 border border-neutral-200 rounded-2xl p-6 text-left space-y-4 text-xs">
+              <div className="flex justify-between border-b border-neutral-200 pb-3">
+                <div>
+                  <p className="text-neutral-500">Shipping To:</p>
+                  <p className="font-semibold text-neutral-900 mt-0.5">{recentOrder.shippingAddress}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-neutral-500">Estimated Delivery:</p>
+                  <p className="font-semibold text-neutral-900 mt-0.5">3–5 Business Days</p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <p className="font-bold text-neutral-900">Purchased Items:</p>
+                {recentOrder.items.map((item, idx) => (
+                  <div key={idx} className="flex justify-between text-neutral-600">
+                    <span>{item.quantity}x {item.product.name} ({item.size})</span>
+                    <span className="font-semibold text-neutral-900">{formatPrice(item.product.price * item.quantity)}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="border-t border-neutral-200 pt-3 flex justify-between font-bold text-neutral-900 text-sm">
+                <span>Total Paid</span>
+                <span>{formatPrice(recentOrder.total)}</span>
+              </div>
+            </div>
+
+            <div className="bg-amber-50 border border-amber-200 text-amber-900 text-[11px] p-3 rounded-xl">
+              <strong>Portfolio Disclaimer:</strong> This order is simulated for frontend presentation purposes. No items will be shipped.
+            </div>
+
+            <button
+              onClick={() => navigate('shop')}
+              className="bg-neutral-900 text-white font-bold text-xs px-8 py-3.5 rounded-xl hover:bg-neutral-800 transition-colors shadow-md inline-block"
+            >
+              Continue Browsing
+            </button>
+
+          </div>
+        </div>
+      );
+    }
+
+    // --- ABOUT PAGE VIEW ---
+
+    function AboutPage() {
+      const { navigate } = useStore();
+
+      return (
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16">
+          <div className="text-center space-y-4 max-w-2xl mx-auto">
+            <span className="text-xs font-bold uppercase tracking-widest text-neutral-400">Our Story & Ethos</span>
+            <h1 className="text-4xl font-black text-neutral-900 tracking-tight">Designed For Fluid Everyday Living</h1>
+            <p className="text-sm text-neutral-600 leading-relaxed">
+              StyleCart was conceived around a single principle: creating minimalist, high-grade wardrobe essentials that seamlessly transcend seasonal trends.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+            <img 
+              src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&q=80&w=800" 
+              alt="Design Studio"
+              className="rounded-3xl shadow-sm border border-neutral-200 object-cover aspect-[4/3]"
+            />
+            <div className="space-y-4">
+              <h2 className="text-2xl font-bold text-neutral-900">Craftsmanship First</h2>
+              <p className="text-xs text-neutral-600 leading-relaxed">
+                We collaborate directly with ethical textile mills to source 100% organic cottons, pure linen weaves, and recycled thermal insulation. Every seam, cuff, and button is calibrated for comfort and longevity.
+              </p>
+              <ul className="space-y-2 text-xs font-semibold text-neutral-800">
+                <li className="flex items-center space-x-2"><Icons.Check className="w-4 h-4 text-emerald-600" /><span>Zero micro-plastic synthetic fillers</span></li>
+                <li className="flex items-center space-x-2"><Icons.Check className="w-4 h-4 text-emerald-600" /><span>Carbon-neutral shipping packaging</span></li>
+                <li className="flex items-center space-x-2"><Icons.Check className="w-4 h-4 text-emerald-600" /><span>Fair-wage garment assembly</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="bg-neutral-900 text-white p-8 sm:p-12 rounded-3xl text-center space-y-4">
+            <h2 className="text-2xl font-extrabold">Ready to refine your daily wardrobe?</h2>
+            <p className="text-xs text-neutral-400 max-w-md mx-auto">Explore our full line-up of relaxed fitting tops, outerwear, and modern accessories.</p>
+            <button onClick={() => navigate('shop')} className="bg-white text-neutral-900 font-bold px-7 py-3 rounded-xl text-xs hover:bg-neutral-200 transition-colors">
+              Browse Store
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // --- CONTACT PAGE VIEW ---
+
+    function ContactPage() {
+      const { showToast } = useStore();
+      const [submitted, setSubmitted] = useState(false);
+      const [form, setForm] = useState({ name: '', email: '', subject: 'General Query', message: '' });
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!form.name || !form.email || !form.message) {
+          showToast('Please complete all required fields');
+          return;
+        }
+        setSubmitted(true);
+      };
+
+      return (
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+          <div className="text-center mb-12 space-y-2">
+            <h1 className="text-3xl font-black text-neutral-900">Get In Touch</h1>
+            <p className="text-xs text-neutral-500">Have questions regarding sizing, shipping, or store policies?</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="space-y-4">
+              <div className="bg-white border border-neutral-200 p-5 rounded-2xl">
+                <h3 className="font-bold text-neutral-900 text-xs mb-1">Customer Support</h3>
+                <p className="text-xs text-neutral-500">support@stylecart-demo.com</p>
+                <p className="text-[11px] text-neutral-400 mt-2">Mon – Fri: 9am – 6pm EST</p>
+              </div>
+              <div className="bg-white border border-neutral-200 p-5 rounded-2xl">
+                <h3 className="font-bold text-neutral-900 text-xs mb-1">Press & Media</h3>
+                <p className="text-xs text-neutral-500">press@stylecart-demo.com</p>
+              </div>
+            </div>
+
+            <div className="md:col-span-2 bg-white border border-neutral-200/80 p-8 rounded-3xl shadow-sm">
+              {submitted ? (
+                <div className="text-center py-10 space-y-4">
+                  <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+                    <Icons.Check className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-xl font-bold text-neutral-900">Message Received!</h3>
+                  <p className="text-xs text-neutral-500">Thank you for reaching out. This demo form submission has been registered.</p>
+                  <button onClick={() => setSubmitted(false)} className="text-xs text-neutral-900 font-bold underline">Send another message</button>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">Your Name</label>
+                    <input 
+                      type="text" 
+                      required 
+                      value={form.name} 
+                      onChange={e => setForm({...form, name: e.target.value})}
+                      className="w-full bg-neutral-50 border border-neutral-300 rounded-xl px-3.5 py-2 text-xs text-neutral-900 focus:outline-none focus:border-neutral-900" 
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">Email Address</label>
+                    <input 
+                      type="email" 
+                      required 
+                      value={form.email} 
+                      onChange={e => setForm({...form, email: e.target.value})}
+                      className="w-full bg-neutral-50 border border-neutral-300 rounded-xl px-3.5 py-2 text-xs text-neutral-900 focus:outline-none focus:border-neutral-900" 
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">Subject</label>
+                    <select 
+                      value={form.subject} 
+                      onChange={e => setForm({...form, subject: e.target.value})}
+                      className="w-full bg-neutral-50 border border-neutral-300 rounded-xl px-3.5 py-2 text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
+                    >
+                      <option>General Query</option>
+                      <option>Order Inquiries</option>
+                      <option>Returns & Exchanges</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">Message</label>
+                    <textarea 
+                      rows="4" 
+                      required 
+                      value={form.message} 
+                      onChange={e => setForm({...form, message: e.target.value})}
+                      className="w-full bg-neutral-50 border border-neutral-300 rounded-xl px-3.5 py-2 text-xs text-neutral-900 focus:outline-none focus:border-neutral-900" 
+                    ></textarea>
+                  </div>
+                  <button 
+                    type="submit" 
+                    className="w-full bg-neutral-900 hover:bg-neutral-800 text-white font-bold py-3 rounded-xl transition-colors text-xs"
+                  >
+                    Send Demo Message
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- 404 NOT FOUND VIEW ---
+
+    function NotFoundPage() {
+      const { navigate } = useStore();
+
+      return (
+        <div className="max-w-md mx-auto px-4 py-24 text-center space-y-6">
+          <h1 className="text-7xl font-black text-neutral-900">404</h1>
+          <h2 className="text-xl font-bold text-neutral-800">Page Not Found</h2>
+          <p className="text-xs text-neutral-500">
+            The page or product link you are trying to view does not exist or has been moved.
+          </p>
+          <button 
+            onClick={() => navigate('home')}
+            className="bg-neutral-900 text-white font-bold text-xs px-8 py-3.5 rounded-xl hover:bg-neutral-800 transition-colors shadow-md"
+          >
+            Back to Home
+          </button>
+        </div>
+      );
+    }
+
+    // --- MAIN APP CONTROLLER ---
+
+    function App() {
+      const { page } = useStore();
+
+      const renderPage = () => {
+        switch (page) {
+          case 'home': return <HomePage />;
+          case 'shop': return <ShopPage />;
+          case 'product-detail': return <ProductDetailPage />;
+          case 'cart': return <CartPage />;
+          case 'wishlist': return <WishlistPage />;
+          case 'checkout': return <CheckoutPage />;
+          case 'confirmation': return <OrderConfirmationPage />;
+          case 'about': return <AboutPage />;
+          case 'contact': return <ContactPage />;
+          default: return <NotFoundPage />;
+        }
+      };
+
+      return (
+        <div className="min-h-screen flex flex-col justify-between">
+          <div>
+            <Header />
+            <main className="pb-12">
+              {renderPage()}
+            </main>
+          </div>
+          <Footer />
+          <Toast />
+        </div>
+      );
+    }
+
+    // --- ROOT RENDER ---
+    const rootElement = document.getElementById('root');
+    const root = ReactDOM.createRoot(rootElement);
+    root.render(
+      <StoreProvider>
+        <App />
+      </StoreProvider>
+    );
+  </script>
+</body>
+</html>
